@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Electrical Machines Test 2 workings</title>
+<style>
+:root{--bg:#eef3f1;--ink:#14302b;--mut:#5d756f;--line:#c5d6d1;--hi:#a8440f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#102420;--ink:#e8f1ee;--mut:#8faaa3;--line:#2b4a43;--hi:#ffb270;color-scheme:dark}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:12px 16px}
+main{flex:1;overflow:auto;display:flex;flex-direction:column;padding:0 16px}
+select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+select{width:100%}
+#q{color:var(--mut);margin:8px 0 0;max-width:70ch}
+#board{margin:auto;width:100%;max-width:760px;text-align:center;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:clamp(20px,4.6vw,32px)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:.35em;padding:.45em 0;color:var(--mut)}
+.row:last-child{color:var(--ink);border-bottom:2px solid var(--hi)}
+.t{display:inline-block;white-space:nowrap}
+.f{display:inline-flex;flex-direction:column;align-items:center;font-size:.85em;line-height:1.3}
+.f>span{display:flex;gap:.25em;padding:0 .2em}
+.f>span+span{border-top:1.5px solid}
+#say{min-height:4.5em;text-align:center;margin:8px auto;max-width:60ch}
+#bar{height:3px;background:var(--line)}#fill{height:100%;background:var(--hi);width:0}
+footer div:last-child{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<header><select id="pick" aria-label="Question"></select><p id="q"></p></header>
+<main><div id="board" aria-live="polite"></div></main>
+<footer><p id="say"></p><div id="bar"><div id="fill"></div></div>
+<div><button id="prev">Back</button><button id="play">Play</button><button id="next">Next</button><button id="speed">Speed 1×</button></div></footer>
+<script>
+// Each step is [line of working, explanation]. a|b is a fraction, ~ splits its parts, _x is a subscript.
+const Q=[
+["July 2026 Q1b: ideal transformer","100 kVA, 2300/230 V, 50 Hz, N₂ = 60. Find I₁, I₂, N₁, Φ, and Φ with N₁ = 500.",[
+["I_1 = S|V_1","Rated current is apparent power over that side’s voltage."],
+["I_1 = 100000|2300 = 43.48 A","Primary current."],
+["I_2 = 100000|230 = 434.8 A","Same kVA, secondary voltage."],
+["a = V_1|V_2 = 2300|230 = 10","Turns ratio."],
+["N_1 = a × N_2 = 10 × 60 = 600","Primary turns."],
+["E = 4.44 f N Φ","The EMF equation, now make Φ the subject."],
+["Φ = E|4.44~f~N","Use primary values."],
+["Φ = 2300|4.44~×~50~×~600 = 17.27 mWb","Maximum core flux."],
+["Φ = 2300|4.44~×~50~×~500 = 20.72 mWb","Fewer turns at the same voltage means more flux."],
+["N_2 = 500|10 = 50 , Φ = 230|4.44~×~50~×~50 = 20.72 mWb","Check on the secondary: same flux."]]],
+["July 2026 Q2b: shunt generator then motor","250 V, R_A = 0.1 Ω, R_F = 125 Ω, 1000 rpm, 10 kW load. Then run as a motor with the same line current.",[
+["I_L = P|V = 10000|250 = 40 A","Load current."],
+["I_F = V|R_F = 250|125 = 2 A","Field sits across the terminals."],
+["I_A = I_L + I_F = 40 + 2 = 42 A","Generator: the armature supplies both."],
+["E_G = V + I_A R_A","Generated EMF is above the terminal voltage."],
+["E_G = 250 + 42 × 0.1 = 254.2 V","Answer to (i)."],
+["I_A = I_L − I_F = 40 − 2 = 38 A","Motor: the supply current splits, so subtract."],
+["E_A = V − I_A R_A","Back EMF is below the supply."],
+["E_A = 250 − 38 × 0.1 = 246.2 V","Motor EMF."],
+["N_2|N_1 = E_A|E_G","Field current is unchanged, so speed is proportional to EMF."],
+["N_2 = 1000 × 246.2|254.2 = 968.5 rpm","New speed."]]],
+["Jan 2026 Q1b: refer to low-voltage side","20 kVA, 2000/240 V, Z = 85 + j305 Ω (primary), R_C = 350 Ω as printed, X_M = j75 kΩ, load 4 + j2 Ω.",[
+["a = 2000|240 = 8.333","Turns ratio."],
+["a² = 69.44","Impedances divide by a² going to the LV side."],
+["Z′_eq = 85~+~j305|69.44 = 1.224 + j4.392 Ω","Series branch."],
+["R′_C = 350|69.44 = 5.04 Ω","350 Ω is likely a misprint for 350 kΩ (that gives 5040 Ω). Ask your lecturer."],
+["X′_M = 75000|69.44 = 1080 Ω","Magnetising reactance."],
+["V′_1 = 2000|8.333 = 240 V","Source voltage also refers across."],
+["Z_load = 4 + j2 Ω","Already on the LV side, so do not change it."]]],
+["Jan 2026 Q2b: shunt generator powers","300 V, 1500 rpm, R_A = 0.2 Ω, R_F = 200 Ω, line current 175 A.",[
+["I_F = 300|200 = 1.5 A","Field current."],
+["I_A = 175 + 1.5 = 176.5 A","Generator: add."],
+["E_G = 300 + 176.5 × 0.2 = 335.3 V","Induced EMF."],
+["P_dev = E_G I_A = 335.3 × 176.5 = 59.18 kW","Power developed in the armature."],
+["P_out = V I_L = 300 × 175 = 52.5 kW","Power to the load."],
+["P_in = P_out + I_A² R_A + I_F² R_F","Input is output plus losses."],
+["P_in = 52500 + 6230 + 450 = 59.18 kW","No rotational loss is given, so it is taken as zero and P_in = P_dev."]]],
+["Jan 2023 Ch3 Q1b: open and short circuit tests","50 kVA, 4800/480 V. OC: 4800 V, 0.5 A, 400 W. SC: 190 V, 2.5 A, 250 W. All on the primary.",[
+["R_C = V_oc²|P_oc = 4800²|400 = 57.6 kΩ","Open circuit test gives the core branch."],
+["Q_oc = √( (4800~×~0.5)² − 400² ) = 2366 var","Reactive power from S and P."],
+["X_M = 4800²|2366 = 9.74 kΩ","Magnetising reactance."],
+["Z_eq = V_sc|I_sc = 190|2.5 = 76 Ω","Short circuit test gives the series branch."],
+["R_eq = P_sc|I_sc² = 250|2.5² = 40 Ω","Copper loss is in R."],
+["X_eq = √( 76² − 40² ) = 64.62 Ω","Already on the primary side. Draw R_C ∥ X_M, then R_eq + jX_eq in series."]]],
+["Jun 2023 / Jun 2024 Ch3 Q1b: regulation","150 kVA, 2400/240 V, LV values R = 0.002 + 0.002, X = 0.0045 + 0.0045, R_C = 10, X_M = 15 Ω. 0.8 lagging.",[
+["a = 2400|240 = 10 , a² = 100","To HV side, multiply by a²."],
+["R_eq = ( 0.002 + 0.002 ) × 100 = 0.4 Ω","Series resistance."],
+["X_eq = ( 0.0045 + 0.0045 ) × 100 = 0.9 Ω","Series reactance. Also R_C = 1000 Ω, X_M = 1500 Ω."],
+["I = 150000|2400 = 62.5 A ∠−36.87°","Full-load current on the HV side; cos⁻¹0.8 lagging."],
+["V_1 = 2400∠0° + ( 62.5∠−36.87° ) ( 0.4 + j0.9 )","Source voltage needed."],
+["V_1 = 2453.75 + j30","Expand and add."],
+["|V_1| = 2453.9 V","Magnitude."],
+["VR = 2453.9~−~2400|2400 × 100% = 2.25%","Voltage regulation."]]],
+["Jan 2024 Ch3 Q1b: approximate circuit, LV side","20 kVA, 8000/277 V. R_C = 250 kΩ, X_M = 30 kΩ, R_P = 32, X_P = 45, R_S = 0.05, X_S = 0.06 Ω.",[
+["a = 8000|277 = 28.88 , a² = 834.1","Turns ratio."],
+["R_eq = R_S + R_P|a² = 0.05 + 32|834.1 = 0.0884 Ω","Combine resistances."],
+["X_eq = X_S + X_P|a² = 0.06 + 45|834.1 = 0.114 Ω","Combine reactances."],
+["R′_C = 250000|834.1 = 299.7 Ω","Core resistance."],
+["X′_M = 30000|834.1 = 35.97 Ω","Magnetising reactance."],
+["V′_1 = 277 V , I_2 = 20000|277 = 72.2 A","Label these on your diagram."]]],
+["Ch4: shunt motor efficiency (Jan 23, Jun 23, Jun 24)","240 V, R_A = 0.05 Ω, R_F = 120 Ω, I_A = 100 A, rotational loss 1000 W.",[
+["I_F = 240|120 = 2 A","Field current."],
+["E_A = 240 − 100 × 0.05 = 235 V","Counter EMF."],
+["P_loss = 100² × 0.05 + 2² × 120 + 1000","Armature copper, field copper, rotational."],
+["P_loss = 500 + 480 + 1000 = 1980 W","Total losses."],
+["P_in = 240 × ( 100 + 2 ) = 24480 W","Motor line current is I_A + I_F."],
+["η = 24480~−~1980|24480 × 100% = 91.91%","Efficiency."]]],
+["Jan 2024 Ch4 Q2b: compound motor","240 V, R_A = 0.22, R_S = 0.04, R_sh = 200 Ω, I_L = 17.5 A, rotational loss 250 W. Long shunt assumed.",[
+["I_sh = 240|200 = 1.2 A","The question does not say long or short shunt; this uses long shunt."],
+["I_A = 17.5 − 1.2 = 16.3 A","Motor: subtract."],
+["E_A = 240 − 16.3 × ( 0.22 + 0.04 ) = 235.76 V","Series field carries the armature current."],
+["P_dev = 235.76 × 16.3 = 3842.9 W","Developed power."],
+["P_out = 3842.9 − 250 = 3592.9 W","Power flow: P_in, minus copper losses, is P_dev; minus rotational is P_out."],
+["P_in = 240 × 17.5 = 4200 W","Input."],
+["η = 3592.9|4200 × 100% = 85.55%","Efficiency."]]],
+["Theory answers (2 marks each)","Say these from memory before pressing Next.",[
+["Ideal transformer","No winding resistance; no leakage flux; no core loss; infinite permeability (no magnetising current). So efficiency is 100%."],
+["Motor vs generator","Motor: electrical to mechanical, E = V − I_A R_A. Generator: mechanical to electrical, E = V + I_A R_A."]]]
+];
+const $=id=>document.getElementById(id),board=$("board"),sub=s=>s.replace(/_([A-Za-z0-9]+)/g,"<sub>$1</sub>");
+const leaf=k=>`<span class="t" data-k="${k}">${sub(k)}</span>`;
+const html=l=>l.split(" ").map(t=>/^[^|]+\|[^|]+$/.test(t)?`<span class="f">${t.split("|").map(p=>`<span>${p.split("~").map(leaf).join("")}</span>`).join("")}</span>`:leaf(t)).join("");
+let q=0,s=0,playing=false,timer,spd=1;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function show(animate){
+ const steps=Q[q][2],last=board.lastElementChild;
+ const from=animate&&last?[...last.querySelectorAll(".t")].map(e=>({k:e.dataset.k,r:e.getBoundingClientRect()})):[];
+ const old=animate?new Map([...board.children].map(e=>[e.dataset.i,e.getBoundingClientRect().top])):new Map;
+ board.innerHTML="";
+ for(let i=Math.max(0,s-2);i<=s;i++){const d=document.createElement("div");d.className="row";d.dataset.i=i;d.innerHTML=html(steps[i][0]);board.append(d)}
+ $("say").innerHTML=sub(steps[s][1]);$("fill").style.width=(s+1)/steps.length*100+"%";
+ if(!animate||calm)return;
+ const o={duration:900/spd,easing:"cubic-bezier(.6,0,.2,1)",fill:"backwards"};
+ const moves=[...board.children].slice(0,-1).map(d=>[d,old.has(d.dataset.i)?old.get(d.dataset.i)-d.getBoundingClientRect().top:0]);
+ [...board.lastElementChild.querySelectorAll(".t")].forEach(e=>{
+  const n=from.findIndex(f=>f.k===e.dataset.k),r=e.getBoundingClientRect();
+  if(n<0){e.animate([{opacity:0,transform:"scale(.6)",color:"var(--hi)"},{opacity:1,transform:"none",color:"var(--hi)",offset:.7},{opacity:1}],{...o,duration:1400/spd});return}
+  const f=from.splice(n,1)[0].r;
+  e.animate([{transform:`translate(${f.left-r.left}px,${f.top-r.top}px)`},{transform:"none"}],o)});
+ moves.forEach(([d,y])=>d.animate([{transform:`translateY(${y}px)`},{transform:"none"}],o));
+}
+function stop(){playing=false;clearTimeout(timer);$("play").textContent="Play"}
+function tick(){clearTimeout(timer);if(!playing)return;timer=setTimeout(()=>{if(s<Q[q][2].length-1){s++;show(true);tick()}else stop()},(2200+Q[q][2][s][1].length*35)/spd)}
+function load(i){stop();q=i;s=0;board.innerHTML="";$("q").innerHTML=sub(Q[q][1]);show(false)}
+function step(d){stop();const n=s+d;if(n<0||n>=Q[q][2].length)return;s=n;show(d>0)}
+Q.forEach((x,i)=>$("pick").add(new Option(x[0],i)));
+$("pick").onchange=e=>load(+e.target.value);
+$("play").onclick=()=>{if(playing)return stop();if(s===Q[q][2].length-1){s=0;board.innerHTML="";show(false)}playing=true;$("play").textContent="Pause";tick()};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("speed").onclick=e=>{spd=spd===1?1.5:spd===1.5?.75:1;e.target.textContent=`Speed ${spd}×`;tick()};
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+load(0);
+</script>
+</body>
+</html>
